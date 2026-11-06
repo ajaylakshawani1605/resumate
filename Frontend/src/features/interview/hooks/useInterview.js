@@ -1,91 +1,88 @@
 import { getAllInterviewReports, generateInterviewReport, getInterviewReportById, generateResumePdf } from "../services/interview.api"
-import { useContext, useEffect } from "react"
-import { InterviewContext } from "../interview.context"
+import { useCallback, useContext, useEffect } from "react"
+import { InterviewContext } from "../interview.state"
 import { useParams } from "react-router"
 
+const errorMessage = error => error.response?.data?.message || "Unable to complete the request. Please try again."
 
 export const useInterview = () => {
-
     const context = useContext(InterviewContext)
     const { interviewId } = useParams()
-
-    if (!context) {
-        throw new Error("useInterview must be used within an InterviewProvider")
-    }
-
-    const { loading, setLoading, report, setReport, reports, setReports } = context
+    if (!context) throw new Error("useInterview must be used within an InterviewProvider")
+    const { loading, setLoading, report, setReport, reports, setReports, error, setError } = context
 
     const generateReport = async ({ jobDescription, selfDescription, resumeFile }) => {
         setLoading(true)
-        let response = null
+        setError("")
         try {
-            response = await generateInterviewReport({ jobDescription, selfDescription, resumeFile })
+            const response = await generateInterviewReport({ jobDescription, selfDescription, resumeFile })
             setReport(response.interviewReport)
+            return response.interviewReport
         } catch (error) {
-            console.log(error)
+            setError(errorMessage(error))
+            return null
         } finally {
             setLoading(false)
         }
-
-        return response.interviewReport
     }
 
-    const getReportById = async (interviewId) => {
+    const getReportById = useCallback(async (id) => {
         setLoading(true)
-        let response = null
+        setError("")
+        setReport(null)
         try {
-            response = await getInterviewReportById(interviewId)
+            const response = await getInterviewReportById(id)
             setReport(response.interviewReport)
         } catch (error) {
-            console.log(error)
+            setError(errorMessage(error))
         } finally {
             setLoading(false)
         }
-        return response.interviewReport
-    }
+    }, [setLoading, setError, setReport])
 
-    const getReports = async () => {
+    const getReports = useCallback(async () => {
         setLoading(true)
-        let response = null
+        setError("")
         try {
-            response = await getAllInterviewReports()
+            const response = await getAllInterviewReports()
             setReports(response.interviewReports)
         } catch (error) {
-            console.log(error)
+            setReports([])
+            setError(errorMessage(error))
         } finally {
             setLoading(false)
         }
-
-        return response.interviewReports
-    }
+    }, [setLoading, setError, setReports])
 
     const getResumePdf = async (interviewReportId) => {
         setLoading(true)
-        let response = null
+        setError("")
         try {
-            response = await generateResumePdf({ interviewReportId })
-            const url = window.URL.createObjectURL(new Blob([ response ], { type: "application/pdf" }))
+            const response = await generateResumePdf({ interviewReportId })
+            const url = window.URL.createObjectURL(new Blob([response], { type: "application/pdf" }))
             const link = document.createElement("a")
             link.href = url
-            link.setAttribute("download", `resume_${interviewReportId}.pdf`)
+            link.download = `resume_${interviewReportId}.pdf`
             document.body.appendChild(link)
             link.click()
-        }
-        catch (error) {
-            console.log(error)
+            link.remove()
+            setTimeout(() => window.URL.revokeObjectURL(url), 1000)
+        } catch (error) {
+            const message = error.response?.data instanceof Blob
+                ? await error.response.data.text().then(text => {
+                    try { return JSON.parse(text).message } catch { return null }
+                })
+                : null
+            setError(message || errorMessage(error))
         } finally {
             setLoading(false)
         }
     }
 
     useEffect(() => {
-        if (interviewId) {
-            getReportById(interviewId)
-        } else {
-            getReports()
-        }
-    }, [ interviewId ])
+        if (interviewId) getReportById(interviewId)
+        else getReports()
+    }, [interviewId, getReportById, getReports])
 
-    return { loading, report, reports, generateReport, getReportById, getReports, getResumePdf }
-
+    return { loading, error, report, reports, generateReport, getReportById, getReports, getResumePdf }
 }

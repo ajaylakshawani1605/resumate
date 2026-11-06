@@ -1,6 +1,7 @@
 const pdfParse = require("pdf-parse")
 const { generateInterviewReport, generateResumePdf } = require("../services/ai.service")
 const interviewReportModel = require("../models/interviewReport.model")
+const mongoose = require("mongoose")
 
 
 
@@ -10,18 +11,37 @@ const interviewReportModel = require("../models/interviewReport.model")
  */
 async function generateInterViewReportController(req, res) {
 
-    const resumeContent = await (new pdfParse.PDFParse(Uint8Array.from(req.file.buffer))).getText()
-    const { selfDescription, jobDescription } = req.body
+    const selfDescription = typeof req.body.selfDescription === "string" ? req.body.selfDescription.trim() : ""
+    const jobDescription = typeof req.body.jobDescription === "string" ? req.body.jobDescription.trim() : ""
+
+    if (!jobDescription || (!req.file && !selfDescription)) {
+        return res.status(400).json({ message: "Provide a job description and either a PDF resume or a self-description." })
+    }
+
+    let resume = ""
+    if (req.file) {
+        const parser = new pdfParse.PDFParse({ data: Uint8Array.from(req.file.buffer) })
+        try {
+            resume = (await parser.getText()).text
+        } catch {
+            return res.status(400).json({ message: "Unable to read this PDF. Upload a valid, unlocked PDF resume." })
+        } finally {
+            await parser.destroy()
+        }
+        if (!resume.trim() && !selfDescription) {
+            return res.status(400).json({ message: "This PDF has no readable text. Add a self-description or upload a text-based PDF." })
+        }
+    }
 
     const interViewReportByAi = await generateInterviewReport({
-        resume: resumeContent.text,
+        resume,
         selfDescription,
         jobDescription
     })
 
     const interviewReport = await interviewReportModel.create({
         user: req.user.id,
-        resume: resumeContent.text,
+        resume,
         selfDescription,
         jobDescription,
         ...interViewReportByAi
@@ -40,6 +60,10 @@ async function generateInterViewReportController(req, res) {
 async function getInterviewReportByIdController(req, res) {
 
     const { interviewId } = req.params
+
+    if (!mongoose.isObjectIdOrHexString(interviewId)) {
+        return res.status(400).json({ message: "Invalid interview report ID." })
+    }
 
     const interviewReport = await interviewReportModel.findOne({ _id: interviewId, user: req.user.id })
 
@@ -75,7 +99,11 @@ async function getAllInterviewReportsController(req, res) {
 async function generateResumePdfController(req, res) {
     const { interviewReportId } = req.params
 
-    const interviewReport = await interviewReportModel.findById(interviewReportId)
+    if (!mongoose.isObjectIdOrHexString(interviewReportId)) {
+        return res.status(400).json({ message: "Invalid interview report ID." })
+    }
+
+    const interviewReport = await interviewReportModel.findOne({ _id: interviewReportId, user: req.user.id })
 
     if (!interviewReport) {
         return res.status(404).json({
@@ -92,7 +120,7 @@ async function generateResumePdfController(req, res) {
         "Content-Disposition": `attachment; filename=resume_${interviewReportId}.pdf`
     })
 
-    res.send(pdfBuffer)
+    res.send(Buffer.from(pdfBuffer))
 }
 
 module.exports = { generateInterViewReportController, getInterviewReportByIdController, getAllInterviewReportsController, generateResumePdfController }

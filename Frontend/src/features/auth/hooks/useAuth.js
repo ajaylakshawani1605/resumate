@@ -1,66 +1,42 @@
-import { useContext, useEffect } from "react";
-import { AuthContext } from "../auth.context";
-import { login, register, logout, getMe } from "../services/auth.api";
-
-
+import { useContext, useState } from "react"
+import { AuthContext } from "../auth.state"
+import { login, register, logout } from "../services/auth.api"
 
 export const useAuth = () => {
+    const { user, setUser, loading, setLoading } = useContext(AuthContext)
+    const [error, setError] = useState("")
 
-    const context = useContext(AuthContext)
-    const { user, setUser, loading, setLoading } = context
-
-
-    const handleLogin = async ({ email, password }) => {
+    const authenticate = async (action, credentials) => {
+        setError("")
         setLoading(true)
         try {
-            const data = await login({ email, password })
+            const data = await action(credentials)
             setUser(data.user)
-        } catch (err) {
-
+            return true
+        } catch (error) {
+            setError(error.response?.data?.message || "Unable to sign in. Check your connection and try again.")
+            return false
         } finally {
             setLoading(false)
         }
     }
 
-    const handleRegister = async ({ username, email, password }) => {
-        setLoading(true)
-        try {
-            const data = await register({ username, email, password })
-            setUser(data.user)
-        } catch (err) {
-
-        } finally {
-            setLoading(false)
-        }
-    }
-
+    const handleLogin = credentials => authenticate(login, credentials)
+    const handleRegister = credentials => authenticate(register, credentials)
     const handleLogout = async () => {
+        setError("")
         setLoading(true)
         try {
-            const data = await logout()
+            await logout()
             setUser(null)
-        } catch (err) {
-
+            return true
+        } catch (error) {
+            setError(error.response?.data?.message || "Unable to sign out. Please try again.")
+            return false
         } finally {
             setLoading(false)
         }
     }
 
-    useEffect(() => {
-
-        const getAndSetUser = async () => {
-            try {
-
-                const data = await getMe()
-                setUser(data.user)
-            } catch (err) { } finally {
-                setLoading(false)
-            }
-        }
-
-        getAndSetUser()
-
-    }, [])
-
-    return { user, loading, handleRegister, handleLogin, handleLogout }
+    return { user, loading, error, handleRegister, handleLogin, handleLogout }
 }
