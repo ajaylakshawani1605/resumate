@@ -42,6 +42,10 @@ function match(job, profile) {
         locationFit: profile.location && job.location ? (job.location.toLowerCase().includes(profile.location.toLowerCase()) ? 'Location matches preference' : 'Check location compatibility') : 'Location preference unconfirmed',
         remoteFit: profile.remote && job.workplace ? (profile.remote === 'Flexible' || job.workplace.toLowerCase().includes(profile.remote.toLowerCase()) ? 'Work arrangement matches' : 'Check work arrangement') : 'Work arrangement unconfirmed' }
 }
+function unsupportedSkills(text, supportedText, profileSkills = []) {
+    const vocabulary = [...new Map([...knownSkills, ...profileSkills.map(s => s.name)].map(skill => [skill.toLowerCase(), skill])).values()]
+    return vocabulary.filter(skill => contains(text, skill) && !contains(supportedText, skill))
+}
 const posting = z.object({ url: webLink, title: short.min(1), company: short, source: short.min(1), description: z.string().trim().max(30000),
     location: short.default(''), workplace: short.default(''), salary: short.default(''), experience: short.default(''), checkedAt: z.string().datetime().nullable().default(null) })
 function normalize(board, item, now) {
@@ -104,4 +108,4 @@ router.put('/jobs', async (req, res) => {
     await SavedJob.updateOne({ user: req.user.id, url: job.url }, { $set: { posting: job, status } }, { upsert: true })
     res.json({ status })
 })
-module.exports = { router, match, canonical }
+module.exports = { router, match, canonical, unsupportedSkills }

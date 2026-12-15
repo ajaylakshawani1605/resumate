@@ -8,7 +8,8 @@ export default function AppShell() {
             <header className="app-bar">
                 <Link className="brand" to="/">Resumate</Link>
                 <nav aria-label="Main navigation">
-                    <NavLink to="/" end>My plans</NavLink>
+                    <NavLink to="/" end>Resume tailor</NavLink>
+                    <NavLink to="/interview-plan">Interview plans</NavLink>
                     <NavLink to="/career/profile">Profile</NavLink>
                     <NavLink to="/career/resumes">Resumes</NavLink>
                     <NavLink to="/career/learning">Learning</NavLink>

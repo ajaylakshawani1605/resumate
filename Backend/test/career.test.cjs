@@ -1,7 +1,7 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const { emptyProfile, resumeFacts, profileSchema } = require('../src/career/data')
-const { match, canonical } = require('../src/career/jobs')
+const { match, canonical, unsupportedSkills } = require('../src/career/jobs')
 const { lesson } = require('../src/career/learning')
 
 test('job alignment weights explicit requirements and preserves unknowns', () => {
@@ -25,10 +25,16 @@ test('evidence and resume facts reflect the reviewed profile', () => {
 test('learning recommendations adapt to progress and give an exercise for unlisted skills', () => {
     const first = lesson('TypeScript','Developer','Planned')
     assert.match(first.resource.url,/typescriptlang/)
+    assert.equal(first.resources.length,3)
+    assert.deepEqual(first.projects.map(project => project.level), ['Easy','Intermediate','Advanced'])
     assert.notEqual(first.next,lesson('TypeScript','Developer','Practiced').next)
     const custom = lesson('Sales forecasting','Analyst','Learning')
     assert.match(custom.project,/Sales forecasting/)
     assert.match(custom.project,/Analyst/)
+    assert.equal(custom.resources.length,3)
+})
+test('resume skill guard allows supported skills but rejects unsupported ones', () => {
+    assert.deepEqual(unsupportedSkills('Build React and Kubernetes apps.', 'React developer.', [{ name: 'React', status: 'Practiced' }]), ['Kubernetes'])
 })
 test('duplicate tracking links preserve the actual job ID', () => {
     assert.equal(canonical('https://example.com/jobs?id=42&utm_source=x#details'), 'https://example.com/jobs?id=42')

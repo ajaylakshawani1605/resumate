@@ -14,6 +14,41 @@ const catalog = [
 const stages = ['Planned', 'Learning', 'Practiced', 'Completed']
 const action = z.object({ skill: short.min(1), role: short.min(1) })
 const checks = new Map()
+function recommendedResources(skill, primary) {
+    const related = /typescript|typed javascript/i.test(skill)
+        ? [
+            ['TypeScript Handbook', 'https://www.typescriptlang.org/docs/handbook/intro.html', 'Intermediate', 'Handbook'],
+            ['TypeScript Playground', 'https://www.typescriptlang.org/play/', 'Beginner', 'Interactive tool'],
+            ['TypeScript in 5 minutes', 'https://www.typescriptlang.org/docs/handbook/typescript-in-5-minutes.html', 'Beginner', 'Guide'],
+        ]
+        : /testing|jest|vitest/i.test(skill)
+            ? [
+                ['React Testing Library', 'https://testing-library.com/docs/react-testing-library/intro/', 'Intermediate', 'Guide'],
+                ['Vitest Guide', 'https://vitest.dev/guide/', 'Beginner', 'Guide'],
+                ['Jest Getting Started', 'https://jestjs.io/docs/getting-started', 'Beginner', 'Guide'],
+            ]
+            : /react/i.test(skill)
+                ? [
+                    ['React Learn', 'https://react.dev/learn', 'Beginner', 'Tutorial'],
+                    ['React Reference', 'https://react.dev/reference/react', 'Intermediate', 'Reference'],
+                    ['MDN Web Docs', 'https://developer.mozilla.org/en-US/docs/Learn', 'Beginner', 'Tutorial'],
+                ]
+                : [
+                    [primary.title, primary.url, primary.level, primary.format],
+                    [`${skill} video lessons`, `https://www.youtube.com/results?search_query=${encodeURIComponent(skill + ' tutorial')}`, 'Mixed levels', 'Video search'],
+                    [`${skill} courses`, `https://www.coursera.org/search?query=${encodeURIComponent(skill)}`, 'Mixed levels', 'Course catalog', 'Free and paid'],
+                ]
+    return related.map(([title, url, level, format, cost = 'Free']) => ({
+        title, url, level, format, language: 'English', cost,
+    }))
+}
+function projectSuggestions(skill, role, intermediate) {
+    return [
+        { level: 'Easy', title: `A small ${skill} exercise`, description: `Complete one focused ${role} task using ${skill}. Show the input, result, and one decision you made.` },
+        { level: 'Intermediate', title: `${skill} work sample`, description: intermediate },
+        { level: 'Advanced', title: `A production-style ${skill} feature`, description: `Build a complete ${role} feature using ${skill}, including validation, error handling, tests, and a short design note.` },
+    ]
+}
 async function checkResource(url) {
     const hit = checks.get(url)
     if (hit && Date.now() - hit.time < 3600000) return hit.result
@@ -26,14 +61,14 @@ async function checkResource(url) {
 }
 function lesson(skill, role, stage) {
     const found = catalog.find(([pattern]) => pattern.test(skill))
-    const title = found?.[1] || 'Search learning resources on Microsoft Learn'
-    const url = found?.[2] || 'https://learn.microsoft.com/en-us/training/browse/?terms=' + encodeURIComponent(skill)
+    const title = found?.[1] || `Search learning resources for ${skill}`
+    const url = found?.[2] || 'https://www.google.com/search?q=' + encodeURIComponent(skill + ' learning resources')
     const project = found?.[5] || `Build a small work sample for a ${role} task using ${skill}. Define the input, produce a result and explain one decision you made.`
     const evidence = found?.[6] || 'A work sample, a short explanation of your contribution and a demonstration of the result.'
     const next = { Planned: 'Choose the resource and define the project outcome.', Learning: 'Try the exercise and keep an example of your work.', Practiced: 'Attach a work sample or add the skill to your profile.', Completed: 'Review your profile and create an updated resume.' }
-    return { skill, role, stage, why: `Your interview plan for ${role} flagged ${skill}. A concrete example gives you something to discuss when asked how you used it.`,
-        resource: { title, url, level: found?.[3] || 'Mixed levels', format: found?.[4] || 'Resource directory', language: 'English', cost: 'Free' },
-        project, evidence, next: next[stage] }
+    const resource = { title, url, level: found?.[3] || 'Mixed levels', format: found?.[4] || 'Resource directory', language: 'English', cost: 'Free' }
+    return { skill, role, stage, why: `${skill} appears in the requirements for ${role}. A concrete example helps demonstrate how you used it.`,
+        resource, resources: recommendedResources(skill, resource), project, projects: projectSuggestions(skill, role, project), evidence, next: next[stage] }
 }
 const router = Router()
 router.get('/learning', async (req, res) => {
@@ -50,4 +85,4 @@ router.put('/learning', async (req, res) => {
     await Learning.updateOne({ user: req.user.id, skillKey: skill.toLowerCase(), role }, { $set: { skill, stage } }, { upsert: true })
     res.json({ stage, next: lesson(skill, role, stage).next })
 })
-module.exports = { router, lesson }
+module.exports = { router, lesson, projectSuggestions, recommendedResources }

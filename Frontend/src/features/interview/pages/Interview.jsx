@@ -71,7 +71,7 @@ const Interview = () => {
     }
 
     if (!report) {
-        return <main className="info-page"><h1>Unable to open this plan</h1><p role="alert">{error || "Interview report not found."}</p><button className="button secondary-button" onClick={retry}>Try again</button><Link to="/">Back to my plans</Link></main>
+        return <main className="info-page"><h1>Unable to open this plan</h1><p role="alert">{error || "Interview report not found."}</p><button className="button secondary-button" onClick={retry}>Try again</button><Link to="/interview-plan">Back to interview plans</Link></main>
     }
 
     const scoreColor =
@@ -81,7 +81,7 @@ const Interview = () => {
 
     return (
         <div className='interview-page'>
-            <header className="report-header"><Link to="/">← My plans</Link><h1>{report.title}</h1><p>Created {new Date(report.createdAt).toLocaleDateString()}</p></header>
+            <header className="report-header"><Link to="/interview-plan">← Interview plans</Link><h1>{report.title}</h1><p>Created {new Date(report.createdAt).toLocaleDateString()}</p></header>
             {error && <p className="app-alert" role="alert">{error}</p>}
             {downloading && <p className="status-message" role="status">Preparing your tailored resume PDF. You can keep reviewing your plan.</p>}
             <div className='interview-layout'>
@@ -89,7 +89,7 @@ const Interview = () => {
                 {/* ── Left Nav ── */}
                 <nav className='interview-nav'>
                     <div className="nav-content">
-                        <Link to="/career/resumes" state={{ parent: report.originalVersion, job: { title: report.title, company: report.targetCompany, description: report.jobDescription } }}>Draft from my current profile</Link>
+                        <Link to="/" state={{ parent: report.originalVersion, job: { title: report.title, company: report.targetCompany, description: report.jobDescription } }}>Draft from my current profile</Link>
                         <p className='interview-nav__label'>Sections</p>
                         {NAV_ITEMS.map(item => (
                             <button

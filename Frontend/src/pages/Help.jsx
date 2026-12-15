@@ -19,7 +19,7 @@ export default function Help() {
             <h2>Having trouble?</h2>
             <p>If a PDF has no readable text, use a text-based PDF or add a self-description. Generation can take up to two minutes. If the AI service reports a configuration or quota error, the app operator needs to check the Google API key, model, and quota. Your input stays on screen so you can retry.</p>
             <p>Match scores and suggested answers are AI estimates. Use them as preparation guidance and review all generated content.</p>
-            <Link className="button primary-button" to="/">Go to my plans</Link>
+            <Link className="button primary-button" to="/">Go to resume tailoring</Link>
         </main>
     )
 }

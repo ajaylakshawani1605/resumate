@@ -46,6 +46,7 @@ function SkillEditor({ initial, onAdd }) {
 function Editor({ initial, reload }) {
     const { state } = useLocation()
     const [profile, setProfile] = useState(initial.profile)
+    const [setupMode, setSetupMode] = useState(initial.revision > 0 ? 'existing' : state?.setup || (state?.original ? 'upload' : ''))
     const [file, setFile] = useState(null)
     const [original, setOriginal] = useState(state?.original || '')
     const [reviewing, setReviewing] = useState(false)
@@ -53,6 +54,7 @@ function Editor({ initial, reload }) {
     const [uploadCompany, setUploadCompany] = useState('')
     const action = useAction()
     const [revision, setRevision] = useState(initial.revision)
+    const isNewProfile = revision === 0
     function edit(key, value) { setProfile(p => ({ ...p, [key]: value })) }
     async function upload() {
         if (!file || file.size > 3 * 1024 * 1024) throw new Error('Choose a PDF up to 3 MB.')
@@ -68,14 +70,23 @@ function Editor({ initial, reload }) {
     function addSkill(skill) {
         setProfile(p => ({ ...p, skills: [...p.skills.filter(s => s.name.toLowerCase() !== skill.name.toLowerCase()), skill] }))
     }
+    if (isNewProfile && !setupMode) return <section className="career-panel">
+        <h1>Set up your master profile</h1>
+        <p>Start by importing a resume for review, or create your profile manually. Nothing becomes a saved profile until you review and save it.</p>
+        <div className="career-actions">
+            <button onClick={() => setSetupMode('upload')}>Import a resume</button>
+            <button onClick={() => setSetupMode('manual')}>Fill in my profile manually</button>
+        </div>
+    </section>
     return <>
-        <section className="career-panel"><h2>Original resume</h2>
+        {(!isNewProfile || setupMode === 'upload' || reviewing) && <section className="career-panel"><h2>Original resume</h2>
         <fieldset disabled={action.busy}><label>Upload PDF (up to 3 MB)<input type="file" accept=".pdf,application/pdf" onChange={e => setFile(e.target.files[0])}/></label>
         <div className="career-grid"><Field label="Original target role (optional)" value={uploadRole} onChange={setUploadRole}/><Field label="Original company (optional)" value={uploadCompany} onChange={setUploadCompany}/></div>
         <div className="career-actions"><button disabled={!file} onClick={() => action.run(upload, 'Original PDF saved in your library.')}>Save original PDF</button>
         {original && <button onClick={() => action.run(async () => { setProfile(await careerApi.post('versions/' + original + '/import')); setReviewing(true) }, 'Review the imported fields before saving.')}>Import PDF into review draft</button>}
         <Link to="/career/resumes">Resume library</Link></div></fieldset></section>
-        <section className="career-panel"><h2>{reviewing ? 'Review imported profile' : 'Master profile'}</h2>
+        }
+        {(!isNewProfile || setupMode === 'manual' || reviewing) && <><section className="career-panel"><h2>{reviewing ? 'Review imported profile' : 'Master profile'}</h2>
         <fieldset disabled={action.busy}><div className="career-grid">
             {['name','contact','location'].map(key => <Field key={key} label={label(key)} value={profile[key]} onChange={v => edit(key, v)} maxLength={200}/>)}
             <label>Work preference<select value={profile.remote} onChange={e => edit('remote', e.target.value)}><option value="">Unspecified</option>{['Remote','Hybrid','On-site','Flexible'].map(s => <option key={s}>{s}</option>)}</select></label>
@@ -87,6 +98,7 @@ function Editor({ initial, reload }) {
         <SkillEditor initial={state?.skill || ''} onAdd={addSkill}/>
         <div className="career-actions"><button disabled={action.busy} onClick={() => action.run(save, 'Reviewed profile saved.')}>Save reviewed profile</button>
         <button disabled={action.busy} onClick={reload}>Discard draft and reload</button></div>
+        </>}
         <Feedback action={action}/>
     </>
 }

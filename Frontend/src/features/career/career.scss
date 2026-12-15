@@ -33,6 +33,7 @@
     .job-heading { justify-content: space-between; }
     .job-description { white-space: pre-line; max-height: 14rem; overflow: auto; }
     .changed, blockquote { border-left: 3px solid #ff6b9d; padding-left: .6rem; }
+    .resume-preview { white-space: pre-wrap; overflow-wrap: anywhere; background: #111821; border: 1px solid #313c50; border-radius: .45rem; padding: 1rem; }
     [role=alert] { color: #ffb3b3; }
 }
 .app-bar nav { flex-wrap: wrap; }

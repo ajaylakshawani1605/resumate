@@ -78,9 +78,18 @@ async function main() {
         await page.type('#password', password);
         await noOverflow();
         await page.click('form button');
+        await page.waitForFunction(() => document.body.textContent.includes('Choose how to start'));
+        assert.ok(await page.$('a[href="/career/profile"]'), 'New accounts can open profile setup');
+        assert.match(await page.$eval('main.career', element => element.textContent), /Import and review a resume/);
+        assert.match(await page.$eval('main.career', element => element.textContent), /Fill in my profile manually/);
+        await clickText('Fill in my profile manually');
+        await page.waitForFunction(() => document.body.textContent.includes('Master profile'));
+        await clickText('Save reviewed profile');
+        await page.waitForFunction(() => document.body.textContent.includes('Reviewed profile saved.'));
+        await clickText('Interview plans');
         await page.waitForSelector('#jobDescription');
         assert.ok((await page.cookies()).find(cookie => cookie.name === 'token' && cookie.httpOnly));
-        console.log('PASS registration, cookie session, protected navigation, mobile auth layout');
+        console.log('PASS registration, new-profile onboarding choices, interview planner route, protected navigation, mobile auth layout');
 
         await clickText('Generate My Interview Strategy');
         await page.waitForSelector('[role=alert]');
@@ -118,7 +127,7 @@ async function main() {
 
         const reportUrl = page.url();
         await clickText('Automated testing · medium');
-        await page.waitForFunction(() => document.body.textContent.includes('Suggested project'));
+        await page.waitForFunction(() => document.body.textContent.includes('Project ideas'));
         console.log('PASS gap opens a project');
         await page.select('section select', 'Practiced');
         await page.waitForFunction(() => document.body.textContent.includes('Attach a work sample'));
@@ -149,6 +158,40 @@ async function main() {
             body: JSON.stringify({ name:'Testing', excerpt:'Tested a React form.', url:'' }),
         });
         assert.equal((await review.json()).claim, 'Tested a React form.');
+        await page.goto(base + '/');
+        await page.waitForSelector('#targetRole');
+        await page.type('#targetRole', 'Frontend Engineer');
+        await page.type('#targetDescription', 'Required: React, JavaScript, TypeScript.');
+        await clickText('Show match and skill gaps');
+        await page.waitForFunction(() => document.body.textContent.includes('Skill gaps and ways to build evidence'));
+        await page.waitForFunction(() => document.body.textContent.includes('TypeScript'));
+        assert.match(await page.$eval('main.career', element => element.textContent), /Easy:|A small TypeScript exercise/);
+        assert.match(await page.$eval('main.career', element => element.textContent), /TypeScript Handbook/);
+        const analysis = await fetch(base + '/api/career/analyze', {
+            method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: 'Frontend Engineer', company: '', description: 'Required: Kubernetes.', original }),
+        });
+        assert.equal(analysis.status, 200);
+        assert.match(JSON.stringify(await analysis.json()), /Not demonstrated in your profile or source resume/);
+        await page.click('details.career-panel > summary');
+        await clickText('I built this / add my own example');
+        await page.type('#projectEvidence', 'Converted a real component to TypeScript and verified the API response types.');
+        await clickText('Add skill and evidence to profile');
+        await page.waitForFunction(() => !document.body.textContent.includes('Not demonstrated in your profile or source resume'));
+        await clickText('Draft from supported profile facts');
+        await page.waitForFunction(() => document.body.textContent.includes('Updated draft score'));
+        assert.match(await page.$eval('main.career', element => element.textContent), /Uploaded resume score/);
+        await clickText('Save this version');
+        await page.waitForFunction(() => document.body.textContent.includes('Resume version saved'));
+        await clickText('Download PDF');
+        await page.waitForFunction(() => document.body.textContent.includes('Open resume library'));
+        const blockedDraft = await fetch(base + '/api/career/score-preview', {
+            method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ parent: original, description: 'Required: Kubernetes.', text: 'Kubernetes engineer' }),
+        });
+        assert.equal(blockedDraft.status, 422, 'Unsupported skills must be rejected server-side');
+        await page.goto(base + '/career/resumes');
+        await page.waitForFunction(() => document.body.textContent.includes('Original.pdf'));
         await clickText('Resumes');
         await page.waitForFunction(() => document.body.textContent.includes('Original.pdf'));
         await clickText('Draft from approved profile');
@@ -161,7 +204,7 @@ async function main() {
         await page.type('form [name=title]', 'Frontend Engineer');
         await page.type('form textarea[name=description]', 'Required: React. Preferred: TypeScript.');
         await clickText('Save posting');
-        await page.waitForFunction(() => document.body.textContent.includes('67% estimated alignment'));
+        await page.waitForFunction(() => document.body.textContent.includes('100% estimated alignment'));
         await clickText('Mark applied');
         await page.waitForFunction(() => [...document.querySelectorAll('button')].some(b => b.textContent === 'Applied'));
         await noOverflow();
@@ -170,7 +213,7 @@ async function main() {
         await page.goto(reportUrl);
         await page.reload();
         await page.waitForSelector('.q-card');
-        await clickText('My plans');
+        await clickText('Interview plans');
         await page.waitForSelector('.report-link');
         await page.type('[aria-label="Search saved plans"]', 'no-such-role');
         await page.waitForFunction(() => document.querySelectorAll('.report-link').length === 0);
@@ -189,7 +232,7 @@ async function main() {
         await page.waitForSelector('.q-card');
         console.log('PASS persistence, search, logout, login, and returning to the requested report');
 
-        await clickText('My plans');
+        await clickText('Interview plans');
         await page.waitForSelector('.report-link');
         await clickText('Delete');
         await clickText('Delete plan');

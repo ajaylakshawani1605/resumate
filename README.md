@@ -4,6 +4,11 @@ An interview preparation app built with React, Vite, Express, MongoDB, and Googl
 
 ## Features
 
+- Tailor a resume from the home page: first-time users import and review a resume or build a profile manually; then compare against a job description before drafting.
+- See an explained profile match, unconfirmed skills, multiple labeled learning resources, and easy, intermediate, and advanced project ideas.
+- Add a skill to the profile only after providing project details or other evidence. Resume drafts are checked server-side so recognized skills absent from both the approved profile and source resume are rejected.
+- Preview the generated resume, compare its estimated score with the source resume, and save/download a PDF version with role, company, parent, and change-summary metadata.
+- Keep interview-plan generation and saved plans on the separate **Interview plans** page.
 - Register, sign in, restore your session, and sign out with HTTP-only cookies.
 - Upload or drag in a text-based PDF resume (up to 3 MB), provide a self-description, or use both.
 - Generate a role-specific match score, technical and behavioral questions, suggested answers, skill gaps, and a seven-day preparation plan.
@@ -13,9 +18,11 @@ An interview preparation app built with React, Vite, Express, MongoDB, and Googl
 
 ## Career workspace
 
-Use **Profile** to upload an original PDF, import an editable draft, and save reviewed facts. Skills can be entered manually or supported by an evidence excerpt and optional link. Evidence review suggests wording for approval. It evaluates the pasted material and does not verify authorship or credentials.
+Use **Profile** to upload an original PDF, import an editable draft, and save reviewed facts. New accounts can choose resume import or manual profile entry. Skills can be entered manually or supported by an evidence excerpt and optional link. Evidence review suggests wording for approval. It evaluates the pasted material and does not verify authorship or credentials.
 
-**Resumes** stores immutable PDFs and allows line comparisons. Each reviewed draft records its parent version, profile revision, role, optional company and change summary. Earlier interview reports contain extracted text only. Upload the original to preserve its exact file.
+The home page compares the reviewed profile and optional original resume with a target job description before generating a draft. It shows required and preferred skill alignment, plus gaps that are not demonstrated in either source. Each gap includes resources and three project levels. Add evidence and project details to the profile only after reviewing them. The draft preview includes an estimated score comparison and must be explicitly saved before a PDF version is created.
+
+**Resumes** stores immutable PDFs and allows line comparisons. Each tailored version records its parent version, profile revision, role, optional company and change summary. Earlier interview reports contain extracted text only. Upload the original to preserve its exact file.
 
 **Learning** opens from any report gap. It provides labeled resources, a practical project, evidence suggestions and saved progress per role. **Jobs** ranks selected Greenhouse and Lever boards and accepts manually saved links or descriptions. Recognized required skills have twice the weight of preferred skills. Unclassified mentions are displayed separately. A missing score means no weighted requirements were identified.
 
@@ -64,6 +71,8 @@ npm --prefix Backend run check:ai
 ```
 
 `check` runs frontend lint, the production build, and backend regression tests. The browser check requires the frontend build and the configured MongoDB connection. It creates a temporary account, exercises registration, sessions, generation, report navigation, search, deletion, mobile layouts, error recovery, and actual Chromium PDF rendering, then removes its test records. It uses deterministic AI responses, so it does not consume Google quota. `check:ai` makes one live report-generation request using fictional candidate data to verify the configured key and model.
+
+The career API is mounted under `/api/career`; it includes profile and original-version management, `/analyze` for job matching and gap recommendations, `/draft` for supported-fact resume drafting, and `/score-preview` for comparing source and draft alignment.
 
 Puppeteer normally downloads Chrome during dependency installation. If the PDF renderer reports a missing browser, run `npx --prefix Backend puppeteer browsers install chrome`.
 

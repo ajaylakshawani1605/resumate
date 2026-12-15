@@ -33,7 +33,7 @@ function Card({ job, onStatus }) {
         <p>{job.location || 'Location unspecified'} · {job.workplace || 'Work arrangement unspecified'} · {job.experience || 'Experience unspecified'} · {job.salary || 'Salary undisclosed'}</p>
         <p><a href={job.url} target="_blank" rel="noreferrer">Original posting</a> · {job.checkedAt ? 'Last seen on board ' + new Date(job.checkedAt).toLocaleString() : 'Manually saved link'}</p>
         <div className="career-actions"><button disabled={action.busy || Boolean(job.status)} onClick={() => action.run(() => update('Saved'))}>{job.status || 'Save job'}</button>
-        <Link to="/" state={{ job }}>Prepare</Link><Link to="/career/resumes" state={{ job }}>Tailor resume</Link>
+        <Link to="/interview-plan" state={{ job }}>Prepare</Link><Link to="/" state={{ job }}>Tailor resume</Link>
         <button disabled={action.busy || job.status === 'Applied'} onClick={() => action.run(() => update('Applied'))}>Mark applied</button></div><Feedback action={action}/></article>
 }
 export default function Jobs() {

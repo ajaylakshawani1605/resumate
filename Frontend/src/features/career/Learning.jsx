@@ -9,10 +9,12 @@ function Guide({ skill, role }) {
     const guide = query.data
     async function update(stage) { await careerApi.put('learning', { skill, role, stage }); query.reload() }
     return <><Feedback query={query}/><Feedback action={action}/>{guide && <section className="career-panel"><h2>{skill}</h2><p>{guide.profileStatus}</p>
-        <p>{state?.rationale || guide.why}</p><h3>Learning resource</h3><a href={guide.resource.url} target="_blank" rel="noreferrer">{guide.resource.title}</a>
-        <p>{[guide.resource.level, guide.resource.format, guide.resource.language, guide.resource.cost].join(' · ')}</p>
+        <p>{state?.rationale || guide.why}</p><h3>Recommended learning resources</h3>
+        <ul>{(guide.resources || [guide.resource]).map(resource => <li key={resource.url}><a href={resource.url} target="_blank" rel="noreferrer">{resource.title}</a>
+            <p>{[resource.level, resource.format, resource.language, resource.cost].join(' · ')}</p></li>)}</ul>
         <small>{guide.linkCheck.available ? 'Link reachable' : 'Link availability unconfirmed'} · {new Date(guide.linkCheck.checkedAt).toLocaleDateString()}</small>
-        <h3>Suggested project</h3><p>{guide.project}</p><h3>Evidence to keep</h3><p>{guide.evidence}</p>
+        <h3>Project ideas</h3>{(guide.projects || [{ level: 'Intermediate', title: 'Suggested project', description: guide.project }]).map(project => <article key={project.level}><h4>{project.level}: {project.title}</h4><p>{project.description}</p></article>)}
+        <h3>Evidence to keep</h3><p>{guide.evidence}</p>
         <label>Learning progress<select disabled={action.busy} value={guide.stage} onChange={e => action.run(() => update(e.target.value))}>{['Planned','Learning','Practiced','Completed'].map(s => <option key={s}>{s}</option>)}</select></label>
         <p>{guide.next}</p><Link to="/career/profile" state={{ skill }}>Add skill or submit evidence</Link></section>}</>
 }
