@@ -4,6 +4,14 @@ import Register from "./features/auth/pages/Register";
 import Protected from "./features/auth/components/Protected";
 import Home from "./features/interview/pages/Home";
 import Interview from "./features/interview/pages/Interview";
+import AppShell from "./components/AppShell";
+import Help from "./pages/Help";
+import NotFound from "./pages/NotFound";
+import Profile from "./features/career/Profile";
+import Resumes from "./features/career/Resumes";
+import Learning from "./features/career/Learning";
+import Jobs from "./features/career/Jobs";
+import "./features/career/career.scss";
 
 
 export const router = createBrowserRouter([
@@ -16,11 +24,19 @@ export const router = createBrowserRouter([
         element: <Register />
     },
     {
-        path: "/",
-        element: <Protected><Home /></Protected>
+        element: <Protected><AppShell /></Protected>,
+        children: [
+            { path: "/career/profile", element: <Profile /> },
+            { path: "/career/resumes", element: <Resumes /> },
+            { path: "/career/learning", element: <Learning /> },
+            { path: "/career/jobs", element: <Jobs /> },
+            { path: "/", element: <Home /> },
+            { path: "/interview/:interviewId", element: <Interview /> },
+        ]
     },
     {
-        path:"/interview/:interviewId",
-        element: <Protected><Interview /></Protected>
-    }
+        path: "/help",
+        element: <Help />
+    },
+    { path: "*", element: <NotFound /> }
 ])

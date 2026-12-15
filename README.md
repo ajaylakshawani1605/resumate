@@ -1,200 +1,107 @@
 # Resumate
 
-A full-stack AI-powered interview preparation and resume optimization app built with a React frontend and Express backend. The platform helps users:
-
-- register and log in securely
-- upload a resume PDF
-- provide a self-description and job description
-- generate an AI-based interview report
-- view saved interview reports
-- generate a polished resume PDF from the report data
-
-This repository is organized as a monorepo with separate frontend and backend apps.
-
-## Tech Stack
-
-Frontend
-- React
-- Vite
-- React Router
-- Axios
-- Sass
-
-Backend
-- Node.js
-- Express
-- MongoDB with Mongoose
-- JWT-based authentication
-- Cookie-based session handling
-- Multer for file uploads
-- Google GenAI for AI-powered report generation
-- pdf-parse and Puppeteer for PDF processing
-
-## Project Structure
-
-```text
-resumate/
-├── Backend/
-│   ├── src/
-│   │   ├── config/
-│   │   ├── controllers/
-│   │   ├── middlewares/
-│   │   ├── models/
-│   │   ├── routes/
-│   │   ├── services/
-│   │   ├── app.js
-│   │   └── ...
-│   ├── server.js
-│   ├── package.json
-│   └── package-lock.json
-├── Frontend/
-│   ├── src/
-│   ├── public/
-│   ├── package.json
-│   ├── vite.config.js
-│   └── ...
-├── .gitignore
-└── README.md
-```
+An interview preparation app built with React, Vite, Express, MongoDB, and Google Gemini.
 
 ## Features
 
-- User registration and login
-- JWT authentication with cookies
-- Resume upload and PDF extraction
-- AI-generated interview analysis using job description and self-description
-- Interview report storage in MongoDB
-- Fetch single or all interview reports
-- resume PDF generation based on saved report data
+- Register, sign in, restore your session, and sign out with HTTP-only cookies.
+- Upload or drag in a text-based PDF resume (up to 3 MB), provide a self-description, or use both.
+- Generate a role-specific match score, technical and behavioral questions, suggested answers, skill gaps, and a seven-day preparation plan.
+- Search, reopen, and delete your saved interview plans. Reports and PDF exports are restricted to their owner.
+- Download a tailored resume PDF. Review generated facts and wording before using it.
+- Use the app on mobile or desktop, with keyboard-accessible controls and recoverable generation errors.
 
-## Backend API
+## Career workspace
 
-The backend runs on port 3000 and exposes auth and interview routes under `/api`.
+Use **Profile** to upload an original PDF, import an editable draft, and save reviewed facts. Skills can be entered manually or supported by an evidence excerpt and optional link. Evidence review suggests wording for approval. It evaluates the pasted material and does not verify authorship or credentials.
 
-### Authentication
+**Resumes** stores immutable PDFs and allows line comparisons. Each reviewed draft records its parent version, profile revision, role, optional company and change summary. Earlier interview reports contain extracted text only. Upload the original to preserve its exact file.
 
-- `POST /api/auth/register`
-  - Register a new account
-  - Body:
-    ```json
-    {
-      "username": "john",
-      "email": "john@example.com",
-      "password": "secret123"
-    }
-    ```
+**Learning** opens from any report gap. It provides labeled resources, a practical project, evidence suggestions and saved progress per role. **Jobs** ranks selected Greenhouse and Lever boards and accepts manually saved links or descriptions. Recognized required skills have twice the weight of preferred skills. Unclassified mentions are displayed separately. A missing score means no weighted requirements were identified.
 
-- `POST /api/auth/login`
-  - Log in a user
-  - Body:
-    ```json
-    {
-      "email": "john@example.com",
-      "password": "secret123"
-    }
-    ```
+## Local setup
 
-- `GET /api/auth/logout`
-  - Log out and invalidate the token
+Use Node.js 22.13 or later and a reachable MongoDB instance. Run these commands from the repository root:
 
-- `GET /api/auth/get-me`
-  - Returns the current logged-in user details
-
-### Interview Routes
-
-- `POST /api/interview/`
-  - Generates an interview report
-  - Requires authentication
-  - Accepts a resume PDF via `resume` (maximum 3 MB), a self-description, or both
-  - Body includes:
-    ```json
-    {
-      "selfDescription": "I am a backend developer...",
-      "jobDescription": "Looking for a JavaScript engineer..."
-    }
-    ```
-
-- `GET /api/interview/report/:interviewId`
-  - Fetch a specific report by id
-
-- `GET /api/interview/`
-  - Fetch all reports for the logged-in user
-
-- `POST /api/interview/resume/pdf/:interviewReportId`
-  - Generates a resume PDF for a saved interview report
-
-## Environment Variables
-
-Create a `.env` file inside the `Backend` folder with the required configuration:
-
-```env
-MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_jwt_secret
-GOOGLE_GENAI_API_KEY=your_google_genai_api_key
+```sh
+npm --prefix Backend ci
+npm --prefix Frontend ci
 ```
 
-The frontend is configured to communicate with the backend through `http://localhost:3000`, and the backend allows CORS from `http://localhost:5173`.
+Copy `Backend/.env.example` to `Backend/.env` if you do not already have an environment file. Fill in:
 
-## Getting Started
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/ajaylakshawani1605/resumate.git
-cd resumate
+```dotenv
+MONGO_URI=mongodb://127.0.0.1:27017/resumate
+JWT_SECRET=replace-with-a-long-random-secret
+GOOGLE_GENAI_API_KEY=your-google-genai-api-key
+GOOGLE_GENAI_MODEL=gemini-3-flash-preview
+PORT=3000
+CLIENT_ORIGIN=http://localhost:5173
 ```
 
-### 2. Install backend dependencies
+MongoDB must be running locally, or `MONGO_URI` must point to a reachable hosted database. The Google key needs quota for the selected model. Keep `.env` local; it is excluded from Git.
 
-```bash
-cd Backend
-npm install
+Start both servers with one command:
+
+```sh
+npm start
 ```
 
-### 3. Configure environment variables
+- App: <http://127.0.0.1:5173>
+- API: <http://localhost:3000>
+- Health check: <http://localhost:3000/api/health>
 
-Copy `Backend/.env.example` to `Backend/.env` and fill in your MongoDB connection string, JWT secret, and Google GenAI API key. Keep `.env` local; it is excluded from Git.
+On Windows PowerShell, use `npm.cmd` in place of `npm` if your execution policy blocks `npm.ps1`. Press Ctrl+C to stop both servers. If either server fails to start, the launcher stops the other server.
 
-### 4. Start the backend
+To run the apps separately, use `npm --prefix Backend run dev` and `npm --prefix Frontend run dev`. The frontend proxies `/api` to port 3000. For a separately hosted API, configure `VITE_API_URL` as shown in `Frontend/.env.example`; include `/api` in the URL. `CLIENT_ORIGIN` accepts comma-separated frontend origins for direct API access.
 
-```bash
-npm run dev
+## Verification
+
+```sh
+npm run check
+npm --prefix Backend run test:browser
+npm --prefix Backend run check:ai
 ```
 
-The backend will run on:
+`check` runs frontend lint, the production build, and backend regression tests. The browser check requires the frontend build and the configured MongoDB connection. It creates a temporary account, exercises registration, sessions, generation, report navigation, search, deletion, mobile layouts, error recovery, and actual Chromium PDF rendering, then removes its test records. It uses deterministic AI responses, so it does not consume Google quota. `check:ai` makes one live report-generation request using fictional candidate data to verify the configured key and model.
 
-```text
-http://localhost:3000
-```
+Puppeteer normally downloads Chrome during dependency installation. If the PDF renderer reports a missing browser, run `npx --prefix Backend puppeteer browsers install chrome`.
 
-### 5. Install frontend dependencies
+## Production
 
-```bash
-cd ../Frontend
-npm install
-```
+Build the frontend with `npm run build`, set `NODE_ENV=production`, and run `npm --prefix Backend start`. Express serves the built frontend, API, and browser routes from the configured port. Use HTTPS because production session cookies are secure. Set configuration through the process environment or `Backend/.env`.
 
-### 6. Start the frontend
+## Deploy on Render
 
-```bash
-npm run dev
-```
+The root [render.yaml](render.yaml) defines a single web service that builds the frontend and serves it with the Express API. To deploy:
 
-The frontend will run on:
+1. Push this repository to a Git provider connected to your Render account, then create a Blueprint from the repository.
+2. Provide `MONGO_URI` for a reachable MongoDB database and `GOOGLE_GENAI_API_KEY` in Render's environment settings. Do not commit these values. Render generates `JWT_SECRET`.
+3. Deploy the Blueprint and wait for the `/api/health` check to pass. The service URL serves the app and API from the same origin.
 
-```text
-http://localhost:5173
-```
+The Blueprint uses Render's free web-service plan, which may spin down when idle. The first request after idle can take longer. The MongoDB database is hosted separately; configure its network access for Render before deploying.
 
-## Notes
+## API
 
-- Run backend regression checks with `npm test` in `Backend`.
-- Run frontend checks with `npm run lint` and `npm run build` in `Frontend`.
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| POST | `/api/auth/register` | Create an account with `username`, `email`, and `password` |
+| POST | `/api/auth/login` | Sign in with `email` and `password` |
+| POST | `/api/auth/logout` | Invalidate the session and clear its cookie |
+| GET | `/api/auth/get-me` | Get the signed-in account |
+| GET | `/api/health` | Check API and database availability |
+| POST | `/api/interview/` | Generate and save a report |
+| GET | `/api/interview/` | List the signed-in account’s reports, newest first |
+| GET | `/api/interview/report/:interviewId` | Get an owned report |
+| DELETE | `/api/interview/report/:interviewId` | Delete an owned report and its saved source text |
+| POST | `/api/interview/resume/pdf/:interviewReportId` | Generate a resume PDF for an owned report |
 
-- The app uses MongoDB for persistent user and interview report data.
-- The backend uses Google GenAI and PDF processing libraries to generate interview insights and resume output.
-- The frontend is a React + Vite app and is intended to work with the Express API located in the `Backend` folder.
+Report generation accepts multipart fields `jobDescription`, `selfDescription`, and an optional `resume` PDF file. JSON requests with descriptions are also supported. Each description is limited to 5,000 characters; extracted resume text is limited to 50,000 characters. Registration requires a username of 3–40 permitted characters and a password of at least 8 characters and at most 72 bytes. Emails are normalized to lowercase.
+
+## Data handling
+
+MongoDB stores account details, hashed passwords, extracted resume text, descriptions, and reports. Original PDFs are retained when uploaded to the library or when the user selects that option for an interview plan. Reviewed versions preserve the exact output PDF. Google receives the relevant candidate, job or evidence text for profile import, drafting, evidence review and interview generation. Deleting a plan removes its saved report and source text from this app’s database. Resume rendering disables scripts and external requests. Expired session blacklist entries are removed with a MongoDB TTL index.
 
 ## License
 
-This project is licensed under the ISC License.
+ISC

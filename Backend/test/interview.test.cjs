@@ -63,6 +63,7 @@ test('interview workflow regression checks', async t => {
         if (filter._id !== reportId || filter.user !== userId) return null;
         return { _id: reportId, user: userId, resume: 'Alex Developer', selfDescription: 'Developer', jobDescription: 'JavaScript developer' };
     });
+    t.mock.method(Report, 'findOneAndDelete', async filter => filter._id === reportId && filter.user === userId ? { _id: reportId } : null);
     const server = app.listen(0, '127.0.0.1');
     await once(server, 'listening');
     t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
@@ -94,6 +95,17 @@ test('interview workflow regression checks', async t => {
     });
     await t.test('rejects missing candidate profile', async () => {
         assert.equal((await request('/api/interview/', { method: 'POST', form: input({ self: ' ' }) })).status, 400);
+    });
+    await t.test('enforces description limits on the server', async () => {
+        assert.equal((await request('/api/interview/', { method: 'POST', form: input({ job: 'a'.repeat(5001) }) })).status, 400);
+        assert.equal((await request('/api/interview/', { method: 'POST', form: input({ self: 'a'.repeat(5001) }) })).status, 400);
+    });
+    await t.test('accepts a JSON self-description request', async () => {
+        const response = await fetch(base + '/api/interview/', {
+            method: 'POST', headers: { Cookie: `token=${token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ selfDescription: 'React developer', jobDescription: 'Frontend engineer' }),
+        });
+        assert.equal(response.status, 201);
     });
     await t.test('supports self-description without an uploaded resume', async () => {
         const response = await request('/api/interview/', { method: 'POST', form: input() });
@@ -141,12 +153,63 @@ test('interview workflow regression checks', async t => {
         assert.match(response.headers.get('content-disposition'), /attachment/);
         assert.equal(Buffer.from(await response.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
     });
+    await t.test('deletion requires ownership and a valid report ID', async () => {
+        const otherToken = jwt.sign({ id: otherUserId }, process.env.JWT_SECRET);
+        assert.equal((await request('/api/interview/report/bad', { method: 'DELETE' })).status, 400);
+        assert.equal((await request('/api/interview/report/' + reportId, { method: 'DELETE', cookie: otherToken })).status, 404);
+        assert.equal((await request('/api/interview/report/' + reportId, { method: 'DELETE' })).status, 200);
+    });
+    await t.test('handles malformed auth payloads without querying the database', async () => {
+        const post = (path, body) => fetch(base + '/api/auth/' + path, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+        });
+        assert.equal((await post('login', {})).status, 400);
+        assert.equal((await post('login', { email: { $ne: null }, password: 'password' })).status, 400);
+        assert.equal((await post('register', { username: 'valid', email: 'invalid', password: 'password123' })).status, 400);
+        assert.equal((await post('register', { username: 'valid', email: 'test@example.invalid', password: 'short' })).status, 400);
+        assert.equal((await post('register', { username: {}, email: 'test@example.invalid', password: 'password123' })).status, 400);
+    });
+    await t.test('normalizes registration email and sets an HTTP-only session cookie', async st => {
+        let saved;
+        st.mock.method(User, 'findOne', async () => null);
+        st.mock.method(User, 'create', async data => { saved = data; return { _id: userId, ...data }; });
+        const response = await fetch(base + '/api/auth/register', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: ' Test User ', email: ' TEST@EXAMPLE.INVALID ', password: 'password123' }),
+        });
+        assert.equal(response.status, 201);
+        assert.equal(saved.email, 'test@example.invalid');
+        assert.equal(saved.username, 'Test User');
+        assert.notEqual(saved.password, 'password123');
+        assert.equal(await bcrypt.compare('password123', saved.password), true);
+        assert.match(response.headers.get('set-cookie'), /HttpOnly/);
+        assert.match(response.headers.get('set-cookie'), /SameSite=Lax/);
+        assert.equal((await response.json()).user.password, undefined);
+    });
+    await t.test('returns 401 for a missing account rather than crashing', async st => {
+        st.mock.method(User, 'findById', async () => null);
+        assert.equal((await request('/api/auth/get-me')).status, 401);
+    });
+    await t.test('returns JSON for malformed JSON and unknown API routes', async () => {
+        const response = await fetch(base + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{' });
+        assert.equal(response.status, 400);
+        assert.match((await response.json()).message, /valid JSON/);
+        assert.equal((await request('/api/missing')).status, 404);
+    });
     await t.test('returns a readable JSON error when AI quota is exhausted', async () => {
         aiFailure = Object.assign(new Error('upstream quota error'), { status: 429 });
         try {
             const response = await request('/api/interview/', { method: 'POST', form: input() });
             assert.equal(response.status, 503);
             assert.match((await response.json()).message, /quota/i);
+        } finally { aiFailure = undefined; }
+    });
+    await t.test('returns a recoverable error when Google AI is temporarily unavailable', async () => {
+        aiFailure = Object.assign(new Error('model overloaded'), { status: 503 });
+        try {
+            const response = await request('/api/interview/', { method: 'POST', form: input() });
+            assert.equal(response.status, 503);
+            assert.match((await response.json()).message, /temporarily unavailable/i);
         } finally { aiFailure = undefined; }
     });
     await t.test('allows signing in immediately after logout within the same second', async st => {

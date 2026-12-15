@@ -1,0 +1,13 @@
+{
+  "name": "resumate",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "start": "node scripts/dev.mjs",
+    "dev": "node scripts/dev.mjs",
+    "build": "npm --prefix Frontend run build",
+    "test": "npm --prefix Backend test",
+    "check": "npm --prefix Frontend run lint && npm --prefix Frontend run build && npm --prefix Backend test"
+  },
+  "engines": { "node": ">=22.13.0" }
+}

@@ -1,30 +1,35 @@
 import React,{useState} from 'react'
-import { useNavigate, Link } from 'react-router'
+import { useNavigate, useLocation, Link, Navigate } from 'react-router'
 import "../auth.form.scss"
 import { useAuth } from '../hooks/useAuth'
 
 const Login = () => {
 
-    const { loading, error, handleLogin } = useAuth()
+    const { user, loading, submitting, error, handleLogin } = useAuth()
     const navigate = useNavigate()
+    const location = useLocation()
+    const destination = location.state?.from?.startsWith('/') && !location.state.from.startsWith('//') ? location.state.from : '/'
 
     const [ email, setEmail ] = useState("")
     const [ password, setPassword ] = useState("")
 
     const handleSubmit = async (e) => {
         e.preventDefault()
-        if (await handleLogin({email,password})) navigate('/')
+        if (await handleLogin({email,password})) navigate(destination, { replace: true })
     }
 
     if(loading){
-        return (<main><h1>Loading.......</h1></main>)
+        return (<main className="loading-screen" role="status"><p>Opening Resumate...</p></main>)
     }
+    if (user) return <Navigate to={destination} replace />
 
 
     return (
-        <main>
+        <main className="auth-page">
             <div className="form-container">
-                <h1>Login</h1>
+                <Link to="/" className="brand">Resumate</Link>
+                <h1>Welcome back</h1>
+                <p>Sign in to continue your interview preparation.</p>
                 {error && <p role="alert">{error}</p>}
                 <form onSubmit={handleSubmit}>
                     <div className="input-group">
@@ -33,6 +38,7 @@ const Login = () => {
                             onChange={(e) => { setEmail(e.target.value) }}
                             value={email}
                             required
+                            autoComplete="email"
                             type="email" id="email" name='email' placeholder='Enter email address' />
                     </div>
                     <div className="input-group">
@@ -41,11 +47,13 @@ const Login = () => {
                             onChange={(e) => { setPassword(e.target.value) }}
                             value={password}
                             required
+                            autoComplete="current-password"
                             type="password" id="password" name='password' placeholder='Enter password' />
                     </div>
-                    <button className='button primary-button' >Login</button>
+                    <button disabled={submitting} className='button primary-button'>{submitting ? 'Signing in...' : 'Sign in'}</button>
                 </form>
                 <p>Don't have an account? <Link to={"/register"} >Register</Link> </p>
+                <Link to="/help">How Resumate works</Link>
             </div>
         </main>
     )

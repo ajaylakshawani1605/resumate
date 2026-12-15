@@ -36,6 +36,7 @@ const behavioralQuestionSchema = new mongoose.Schema({
 })
 
 const skillGapSchema = new mongoose.Schema({
+    rationale: String,
     skill: {
         type: String,
         required: [ true, "Skill is required" ]
@@ -65,6 +66,8 @@ const preparationPlanSchema = new mongoose.Schema({
 })
 
 const interviewReportSchema = new mongoose.Schema({
+    originalVersion: { type: mongoose.Schema.Types.ObjectId, ref: 'ResumeVersion' },
+    targetCompany: String,
     jobDescription: {
         type: String,
         required: [ true, "Job description is required" ]
@@ -99,4 +102,4 @@ const interviewReportSchema = new mongoose.Schema({
 
 const interviewReportModel = mongoose.model("InterviewReport", interviewReportSchema);
 
-module.exports = interviewReportModel;  
+module.exports = interviewReportModel;

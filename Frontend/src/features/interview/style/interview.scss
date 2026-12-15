@@ -1,4 +1,6 @@
 // ── Shared Variables (mirrors home.scss theme) ────────────────────────────────
+@use "sass:color";
+
 $bg-page: #0d1117;
 $bg-card: #161b22;
 $bg-panel: #1c2230;
@@ -14,18 +16,16 @@ $severity-high: #ff4d4d;
 $severity-medium: #f5a623;
 $severity-low: #3fb950;
 
-*::-webkit-scrollbar {
-    display: none;
-}
-
 // ── Page Shell ────────────────────────────────────────────────────────────────
 .interview-page {
     width: 100%;
-    min-height: 100vh;
+    min-height: calc(100vh - 80px);
     background-color: $bg-page;
     color: $text-primary;
     font-family: $font-stack;
     display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
     align-items: stretch;
     padding: 1.5rem;
     box-sizing: border-box;
@@ -113,10 +113,11 @@ $severity-low: #3fb950;
 // ── Center Content ────────────────────────────────────────────────────────────
 .interview-content {
     flex: 1;
+    min-width: 0;
     padding: 1.75rem 2rem;
     overflow-y: auto;
     min-height: initial;
-    max-height: calc(100vh - 3rem);
+    max-height: 75vh;
     padding-bottom: 5rem;
     align-items: flex-start;
 
@@ -172,11 +173,17 @@ $severity-low: #3fb950;
     transition: border-color 0.2s;
 
     &:hover {
-        border-color: lighten($border-color, 8%);
+        border-color: color.adjust($border-color, $lightness: 8%);
     }
 
     &__header {
         display: flex;
+        width: 100%;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        text-align: left;
         align-items: flex-start;
         gap: 0.75rem;
         padding: 0.9rem 1rem;
@@ -234,7 +241,7 @@ $severity-low: #3fb950;
         p {
             margin: 0;
             font-size: 0.835rem;
-            color: lighten($text-muted, 15%);
+            color: color.adjust($text-muted, $lightness: 15%);
             line-height: 1.6;
         }
     }
@@ -338,7 +345,7 @@ $severity-low: #3fb950;
             align-items: flex-start;
             gap: 0.5rem;
             font-size: 0.845rem;
-            color: lighten($text-muted, 12%);
+            color: color.adjust($text-muted, $lightness: 12%);
             line-height: 1.5;
         }
     }
@@ -476,4 +483,29 @@ $severity-low: #3fb950;
         background-color: rgba($severity-low, 0.1);
         border-color: rgba($severity-low, 0.25);
     }
+}
+
+.report-header { width: 100%; max-width: 1280px; margin-inline: auto; display: flex; flex-direction: column; gap: .5rem; h1 { font-size: 1.6rem; } p { color: $text-muted; font-size: .85rem; } a { text-decoration: none; } }
+.q-card__question, .q-card__section p { overflow-wrap: anywhere; white-space: pre-line; }
+.interview-content { display: block; }
+.interview-content section { width: 100%; }
+.interview-nav .nav-content { display: flex; flex-direction: column; gap: .3rem; }
+@media (max-width: 1000px) {
+    .interview-layout { flex-wrap: wrap; }
+    .interview-nav { width: 100%; gap: 1rem; border-bottom: 1px solid $border-color; }
+    .interview-nav .nav-content { flex-direction: row; flex-wrap: wrap; }
+    .interview-nav__label { width: 100%; }
+    .interview-nav__item { width: auto; }
+    .interview-nav > .button { align-self: flex-start; }
+    .interview-divider { display: none; }
+    .interview-content { max-height: none; }
+}
+@media (max-width: 650px) {
+    .interview-page { padding: 1rem; }
+    .interview-layout { flex-direction: column; }
+    .interview-content { padding: 1.25rem; }
+    .interview-sidebar { width: 100%; border-top: 1px solid $border-color; }
+    .match-score__label { align-self: center; }
+    .content-header { flex-wrap: wrap; }
+    .roadmap-day__header { flex-wrap: wrap; }
 }

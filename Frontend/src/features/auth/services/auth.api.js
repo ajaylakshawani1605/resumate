@@ -1,22 +1,17 @@
-import axios from "axios"
-
-const api = axios.create({
-    baseURL: "http://localhost:3000",
-    withCredentials: true
-})
+import { api } from "../../../lib/api"
 
 export async function register({ username, email, password }) {
-    return (await api.post('/api/auth/register', { username, email, password })).data
+    return (await api.post('/auth/register', { username, email, password })).data
 }
 
 export async function login({ email, password }) {
-    return (await api.post('/api/auth/login', { email, password })).data
+    return (await api.post('/auth/login', { email, password })).data
 }
 
 export async function logout() {
-    return (await api.get('/api/auth/logout')).data
+    return (await api.post('/auth/logout')).data
 }
 
 export async function getMe() {
-    return (await api.get('/api/auth/get-me')).data
+    return (await api.get('/auth/get-me')).data
 }
