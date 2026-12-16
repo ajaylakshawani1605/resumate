@@ -3,7 +3,7 @@ services:
     name: resumate
     runtime: node
     plan: free
-    buildCommand: npm ci --prefix Backend && npm ci --prefix Frontend && npm --prefix Frontend run build
+    buildCommand: npm ci --prefix Backend && npm ci --include=dev --prefix Frontend && npm --prefix Frontend run build
     startCommand: npm --prefix Backend start
     healthCheckPath: /api/health
     envVars:
